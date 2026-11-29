@@ -614,6 +614,9 @@ impl<'a> Ctx<'a> {
         let f_g = self.h.hf[KGD] as i32;
         let f_u = self.h.hf[KUD] as i32;
         let f_d = self.h.hf[KDD] as i32;
+        // SITE/HIGH take a per-layer KL shift, not the header's limb-form selector.
+        let k_u = kl(self.kl, l, super::stage_context::LKU);
+        let k_g = kl(self.kl, l, LKG);
         let f_r = self.h.hf[KR_] as i32;
         let norm_k = |l: u64, first: bool| -> u32 {
             kl(self.kl, l, if first { super::stage_context::LK1 } else { super::stage_context::LK2 }) as u32
@@ -633,13 +636,13 @@ impl<'a> Ctx<'a> {
                     }
                 };
                 if !is_moe {
-                    let k = if up { self.h.hf[KUD] } else { self.h.hf[KGD] };
+                    let k = if up { k_u } else { k_g };
                     return self.site(w, &q(0, self.f)?, k, form, || s(rh, lam, "Z"));
                 }
                 let a = self.site(
                     sum_r(&ew, 0, self.fe),
                     &q(0, self.fe)?,
-                    if up { self.h.hf[KUD] } else { self.h.hf[KGD] },
+                    if up { k_u } else { k_g },
                     form,
                     || self.sba(f, &wh, 0, self.fe, rh, lam, "Z", 0),
                 )?;
@@ -656,7 +659,7 @@ impl<'a> Ctx<'a> {
                 let up = sn == "UH";
                 let rh = if up { "ru" } else { "rg" };
                 let form = if up { f_u } else { f_g };
-                let k_full = if up { self.h.hf[KUD] } else { self.h.hf[KGD] };
+                let k_full = if up { k_u } else { k_g };
                 if !is_moe {
                     return Ok(self.high(w, s(rh, lam, "Z")?, k_full, form));
                 }
@@ -1156,7 +1159,7 @@ pub fn run_layer_g(
     let t_of = |k: u32| if k < 16 { 16 - k } else { 0 };
     let k_t = |l: u64, i: usize| pw(t_of(kl(inp.kl, l, i)));
     let k_tm = |l: u64, i: usize| pw(t_of(kl_m(inp.kl, h.l as u64, l, i)));
-    let lay = |lam: u64| g * lam + lam;
+    let lay = |layer_in_group: u64| g * lam + layer_in_group;
     let mut ec_now = E::zero();
     // Plain panels: A and B precomputed, `None` for the weights side.
     for ci in 0..ac.len() {
