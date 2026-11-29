@@ -86,6 +86,16 @@ rust-verifier/scripts/parity_e2e.sh       # end-to-end closing lines
 rust-verifier/scripts/parity_negative.sh  # negative controls and malformed inputs
 ```
 
+The native verifier also has an opt-in regression for the upstream Llama 4 Maverick-sized
+synthetic example (48 layers, 1,024 request tokens). With the pinned submodule initialized,
+run this from the repository root; allow several GiB of memory:
+
+```sh
+cargo test --manifest-path rust-verifier/Cargo.toml --release -p fp-host --test full_size -- --ignored
+```
+
+This checks the existing proof; it does not run the prover or use the model's real weights.
+
 `parity.sh` looks for `/tmp/fp_cpp_build/cp_verify`, then `/tmp/tl_cpp_build/cp_verify`, and
 otherwise builds the reference with the command above. It checks:
 
