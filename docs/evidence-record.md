@@ -91,7 +91,7 @@ tampered proof and one-bit tampered public values with `ProofInvalid` (custom er
 | Component | Version / identity | Source |
 |---|---|---|
 | SP1 SDK / CLI | 6.10.0 | Succinct |
-| SP1 guest image | `ghcr.io/succinctlabs/sp1:v6.10.0` | Succinct container registry |
+| SP1 guest image | base `ghcr.io/succinctlabs/sp1:v6.10.0`; actual build used the derived `fpov-sp1:v6.10.0-mirror` described in the report | Succinct base image; local derived build |
 | SP1 Groth16 circuit | v6.1.0 | Succinct circuit archive |
 | `sp1-contracts` verifier | v6.1.0, commit `2ac5ecbb…`, source `48e1db5b…`, artifact `501cb171…` | Succinct |
 | Foundry / Anvil | 1.10.0 | Foundry |

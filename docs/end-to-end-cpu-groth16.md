@@ -237,8 +237,9 @@ cargo build --locked -p fp-host --manifest-path rust-verifier/Cargo.toml
 
 Use a fresh shell and dedicated `CARGO_HOME`, `RUSTUP_HOME` and `TMPDIR`; do not inherit
 `RUSTFLAGS`, `RUSTC_BOOTSTRAP`, `CARGO_TARGET_DIR`, `RUSTUP_TOOLCHAIN`, `SP1_DOCKER_IMAGE` or
-another project's `.cargo/config.toml`. If a cargo mirror is required, record its bytes/hash; do
-not let a stale global config silently change the dependency source.
+another project's `.cargo/config.toml`. The only exception is the explicit derived image named in
+§2.3; do not inherit a stale `SP1_DOCKER_IMAGE` value. If a cargo mirror is required, record its
+bytes/hash; do not let a stale global config silently change the dependency source.
 
 Build the guest with §2.3 and verify it **before** creating a vkey record:
 
