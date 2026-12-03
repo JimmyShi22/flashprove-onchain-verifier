@@ -112,8 +112,10 @@ grep -rn "use std\|extern crate std\|static mut" rust-verifier/fp-core/src/ \
   && echo VIOLATION || echo NO_STD_OK
 ```
 
-The verification key is frozen in `config/vkey.json` and tied to the guest ELF: rebuild the guest
-and it no longer matches. `docs/handoff.md` records the values and how to re-derive them.
+The checked-in `config/vkey.json` identifies the historical GPU guest (`821a5322…`, vkey
+`0x00c70855…`). The step9 CPU run below used guest `997a0f10…` and vkey `0x00b7a890…`.
+Do not use the checked-in vkey for the step9 proof; see the [CPU report](docs/end-to-end-cpu-groth16.md)
+for the exact vkey and temporary configuration.
 
 ## End-to-end verification
 

@@ -205,8 +205,8 @@ tools:
 - Docker, for the SP1 guest build and the gnark Groth16 wrap step;
 - SP1 Groth16 circuit artifacts for v6.1.0 (`SP1_GROTH16_CIRCUIT_PATH`);
 - Foundry 1.10.0 (`forge`, `cast`, `anvil`);
-- `solc` 0.8.20 for the official `sp1-contracts` v6.1.0 verifier and the repository's wrapper
-  compiler settings.
+- `solc` 0.8.20 for the official `sp1-contracts` v6.1.0 verifier and `solc` 0.8.24 for
+  the repository wrapper contracts (as pinned in `contracts/foundry.toml`).
 
 The official Groth16 circuit archive is a third-party download. Its expected size is
 6,211,807,514 B and its SHA-256 is
@@ -537,7 +537,9 @@ and one-bit tampered public values both reverted with `ProofInvalid` (custom err
 
 The accepted `summary.json` records `proof_seconds=115111.714964549`, `proof_mode=groth16`,
 `proof_bytes=356`, `public_values_bytes=128`, `bundle_bytes=640`, `verdict=YES`, `call_status=0`,
-ELF SHA-256 `997a0f10…cac0`, and vkey `0x00b7a890…9e50`.
+ELF SHA-256 `997a0f10…cac0`, and vkey `0x00b7a890…9e50`. The release copy of
+`summary.json` replaces the private ELF path with the attached ELF filename; use the release
+`SHA256SUMS` for its public checksum.
 
 Exact values: `proof_bin_bytes=1822`, `proof_bytes_bytes=356`, `public_values_bytes=128`, `bundle_bytes=640`, `valid_gas=312779`, `repeat_gas=44930`, `tamper_proof_gas=2827965`, `tamper_pv_gas=285752`.
 
@@ -566,11 +568,15 @@ The public `v1.0.0`, `v1.0.1`, and `v1.1.0` release assets predate this run. The
 files are **not** this run's new ELF (`997a0f10…cac0`, 12,241,992 B) or this run's proof. Do not
 download an older ELF or proof and present it as this record.
 
-No new public ELF or proof asset is claimed here, and no release URL is invented. The supported
-path for this identity is: build the guest from source at commit `5d1afd74…`, verify the ELF
-SHA-256 above, generate the vkey, and reproduce the proof. Publication of a new ELF/proof archive
-is an owner decision and is pending; raw logs and the private evidence archive are not linked
-from this repository.
+**Replay the recorded proof:** obtain the step9 release assets, verify `SHA256SUMS`, then
+use the recorded CPU vkey with `public_values.bin` and `proof.bytes` against the official v6.1.0
+Groth16 verifier. To replay the full wrapper path, use `bundle.bin` and `summary.json` as in §7.
+Neither replay requires generating another proof. The matching guest ELF is needed to check the
+ELF-to-vkey binding, not for proof verification itself. The private evidence archive is not a release asset.
+
+**Try rebuilding the guest:** use source commit `5d1afd74…` and compare the resulting ELF
+SHA-256 with the value above. A cold-cache rebuild matching that hash has not been demonstrated.
+An ELF with a different hash must not be treated as the recorded guest.
 
 ## 11. Reproduction checklist
 
@@ -584,8 +590,8 @@ from this repository.
 5. Run one real CPU Groth16 proof; require `rc=0`, `verified locally`, `verdict=YES`,
    `call_status=0`, and `fp-pv check MATCH`.
 6. Deploy the official v6.1.0 Groth16 verifier and wrapper stack on a local Anvil chain; send the
-   valid bundle and the negative controls; require the matrix, gas, `usedTasks` and event results
-   in §7.
+   valid bundle and the negative controls; require the event and `usedTasks` results in §7.
+   Record gas separately; an exact match is not an acceptance condition.
 7. Compare **identity fields** (ELF SHA-256/size, vkey, input digest, output hash, commitment,
    verdict, status). `proof.bin` bytes, proof hashes and proof time are properties of this run;
    a new proof may differ. If an identity field differs, stop: it is a different program or input.

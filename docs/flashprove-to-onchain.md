@@ -4,8 +4,8 @@ This example takes a FlashProve inference proof, verifies it inside SP1, and pro
 proof that an Ethereum contract can verify. The recorded run used a CPU and a local Anvil chain.
 
 The actual proof source commit was `5d1afd74a6537473b8ee252398cf15be2da7a110`. The public release
-assets for older identities are not this run's ELF or proof; this identity is reproduced from
-source and checked by the ELF SHA-256 below. See §4.
+assets for older identities are not this run's ELF or proof. See §4 for the distinction between
+replaying the recorded proof and attempting a source rebuild.
 
 ```text
   FlashProve proof + inputs
@@ -101,9 +101,7 @@ Local addresses, transaction hashes and the result matrix are in the
 
 The public `v1.0.0`, `v1.0.1`, and `v1.1.0` release assets predate this proof. Their ELF and proof
 files are not this run's new ELF (`997a0f10…cac0`) or this proof; do not present them as this
-record. No new public ELF/proof asset is claimed here, and no release URL is invented.
-
-To reproduce this identity, build from source commit `5d1afd74…`, verify ELF size and SHA-256, then
-generate the vkey and proof. See the
-[end-to-end CPU Groth16 report](end-to-end-cpu-groth16.md) for the commands and gates. Publication
-of a new ELF/proof archive is an owner decision and is pending.
+record. To replay the proof, obtain the matching step9 artifacts and use the recorded CPU vkey;
+no proving run is necessary. A rebuild from source commit `5d1afd74…` is a separate path: verify
+ELF size and SHA-256 before treating it as the recorded guest. See the
+[end-to-end CPU Groth16 report](end-to-end-cpu-groth16.md) for both paths.

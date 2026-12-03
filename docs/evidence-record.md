@@ -8,7 +8,7 @@ link, no internal absolute path and no credential.
 The run used source commit `5d1afd74a6537473b8ee252398cf15be2da7a110`. The raw logs and complete
 private archive are not included in this repository. The step9 POST-PROOF report SHA-256 is
 `d5893738ef826238dbbfd475987cdaa53340df316d6b1c42d84aded9dfcbc5fc`; the private archive and its
-backup are supplied separately to reviewers.
+backup are not distributed with this record.
 
 ## Identity
 
@@ -112,10 +112,10 @@ attribution. The full raw logs and private archive remain private pending public
 
 ## Availability and verification boundary
 
-The public v1.0.0/v1.0.1/v1.1.0 release assets predate this run and are not this ELF or proof. No
-new public ELF/proof asset is claimed here and no release URL is invented; build from source at
-`5d1afd74…` and verify ELF SHA-256 `997a0f10…cac0`. Publication of a new ELF/proof archive is an
-owner decision and is pending.
+The public v1.0.0/v1.0.1/v1.1.0 release assets predate this run and are not this ELF or proof.
+For step9 proof replay, use the matching proof and public-values assets, pinned CPU vkey,
+and official verifier. Rebuilding source `5d1afd74…` is a separate step; compare ELF SHA-256
+against `997a0f10…cac0` before treating the result as the recorded guest.
 
 This record supports the specific accepted example and the local Anvil run above. It does not
 establish a public chain deployment, a CUDA run, input legitimacy, weight hiding, or deterministic
