@@ -111,12 +111,60 @@ multiplexing = false
 retry = 5
 ```
 
+Build the derived image and warm the same named cargo volumes that `cargo prove build --docker`
+uses:
+
+```sh
+mkdir -p "$WORK/sp1-mirror"
+cat > "$WORK/sp1-mirror/config.toml" <<'TOML'
+[source.crates-io]
+replace-with = "aliyun-mirror"
+
+[source.aliyun-mirror]
+registry = "sparse+https://mirrors.aliyun.com/crates.io-index/"
+
+[http]
+multiplexing = false
+
+[net]
+retry = 5
+TOML
+cat > "$WORK/sp1-mirror/Dockerfile" <<'DOCKER'
+FROM ghcr.io/succinctlabs/sp1:v6.10.0
+COPY config.toml /root/.cargo/config.toml
+ENV CARGO_NET_OFFLINE=true
+DOCKER
+
+docker pull ghcr.io/succinctlabs/sp1:v6.10.0
+docker build --platform linux/amd64 \
+  -t fpov-sp1:v6.10.0-mirror "$WORK/sp1-mirror"
+
+docker volume create sp1-cargo-registry >/dev/null
+docker volume create sp1-cargo-git >/dev/null
+docker run --rm --platform linux/amd64 --entrypoint "" \
+  -v "$ROOT:/root/program" \
+  -v sp1-cargo-registry:/root/.cargo/registry \
+  -v sp1-cargo-git:/root/.cargo/git \
+  -w /root/program/zkvm-prover \
+  -e RUSTUP_TOOLCHAIN=succinct \
+  -e CARGO_NET_OFFLINE=false \
+  fpov-sp1:v6.10.0-mirror cargo fetch --locked
+```
+
+That fetch warms the named volumes used by the Docker build. If the warm-up fails, the cache is
+not known-complete; do not claim the offline build will reproduce `997a0f10…`. The exact cache
+contents of the evidence machine are not reconstructible from this repository, so the offline
+step is documented as a build aid, not a determinism guarantee.
+
 The exact build command was:
 
 ```sh
 (
 cd "$ROOT/zkvm-prover"
-SP1_DOCKER_IMAGE=fpov-sp1:v6.10.0-mirror cargo prove build --docker --locked   --workspace-directory "$ROOT"   -p guest --binaries guest   --rustflags="-Cllvm-args=-inline-threshold=1000"
+SP1_DOCKER_IMAGE=fpov-sp1:v6.10.0-mirror cargo prove build --docker --locked \
+  --workspace-directory "$ROOT" \
+  -p guest --binaries guest \
+  --rustflags="-Cllvm-args=-inline-threshold=1000"
 )
 cd "$ROOT"
 ```
@@ -172,6 +220,7 @@ The Groth16 circuit is a third-party download, not part of this repository. Inst
 official Succinct URL, verify the archive and every member, add `.complete`, and only then use it:
 
 ```sh
+set -euo pipefail
 export WORK="${WORK:-$PWD/fpov-work}"
 export SP1_GROTH16_CIRCUIT_PATH="$WORK/.sp1/circuits/groth16"
 export SP1_CIRCUIT_MODE=release
@@ -179,6 +228,7 @@ mkdir -p "$SP1_GROTH16_CIRCUIT_PATH"
 ARCHIVE="$WORK/v6.1.0-groth16.tar.gz"
 CIRCUIT_DIR="$SP1_GROTH16_CIRCUIT_PATH/v6.1.0"
 STAGE="$SP1_GROTH16_CIRCUIT_PATH/.v6.1.0.incomplete.$$"
+trap 'rm -rf "$STAGE"' EXIT
 
 curl -L --retry 5 --retry-delay 5 \
   https://sp1-circuits.s3-us-east-2.amazonaws.com/v6.1.0-groth16.tar.gz \
@@ -351,20 +401,30 @@ zkvm-prover/target/release/fp-prover prove --root "$ROOT" \
   --config "$SMOKE_CFG" --mode cpu --proof-mode groth16 \
   --out "$OUT/small-groth16"
 
-# Deploy the real official verifier for the small proof, no matrix acceptance claim.
+# Deploy the real official verifier, keep Anvil alive, and call verifyProof directly.
+# STACK_ONLY alone only deploys; the cast call below is the actual verifier gate.
 (
   SMALL_OUT="$OUT/small-groth16"
   SMOKE_VERIFY_OUT="$OUT/small-groth16-onchain"
+  [ ! -e "$SMOKE_VERIFY_OUT" ] || { echo "choose a fresh smoke OUT"; exit 1; }
   mkdir -p "$SMOKE_VERIFY_OUT"
   export OUT="$SMOKE_VERIFY_OUT"
-  export STACK_ONLY=1 PORT=8549 RPC="http://127.0.0.1:8549"
+  export STACK_ONLY=1 KEEP_ANVIL=1 PORT=8549 RPC="http://127.0.0.1:8549"
   export BUNDLE="$SMALL_OUT/bundle.bin"
   export SUMMARY="$SMALL_OUT/summary.json"
   export VKEY=0x00b7a890fd9e87e628a3e61afcf69513c75e084c8b685693477678d7bec59e50
-  export CONFIG="$SMOKE_CFG"
+  export CONFIG="$CFG"
   export SP1_CONTRACTS="$WORK/sp1-contracts-v6.1.0"
   : "${DEPLOYER_PRIVATE_KEY:?set a disposable local Anvil key; never commit it}"
   docs/scripts/verify-onchain-local.sh
+
+  SP1_VERIFIER=$(jq -r '.official' "$OUT/onchain/stack.json")
+  PV_HEX="0x$(xxd -p -c 999999 "$SMALL_OUT/public_values.bin")"
+  PROOF_HEX="0x$(xxd -p -c 999999 "$SMALL_OUT/proof.bytes")"
+  cast call "$SP1_VERIFIER" "verifyProof(bytes32,bytes,bytes)" \
+    "$VKEY" "$PV_HEX" "$PROOF_HEX" --rpc-url "$RPC"
+  # Expected: rc=0 and no revert; the official v6.1.0 verifier accepted the small proof.
+  kill "$(jq -r '.anvil_pid' "$OUT/onchain/stack.json")" 2>/dev/null || true
 )
 ```
 
