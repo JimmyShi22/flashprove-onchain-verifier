@@ -46,6 +46,8 @@ Accepted `summary.json` fields: `verdict=YES`, `call_status=0`, `proof_mode=grot
 
 Machine-readable exact values: `proof_bin_bytes=1822`, `proof_bytes_bytes=356`, `public_values_bytes=128`, `bundle_bytes=640`, `valid_gas=312779`, `repeat_gas=44930`, `tamper_proof_gas=2827965`, `tamper_pv_gas=285752`.
 
+Gas figures are observed from one local run. A reproduction does not need to match them exactly; acceptance is determined by the event and `usedTasks` results.
+
 ## Local on-chain verification
 
 Recorded local chain: Anvil 1.10.0, chain ID 31337, RPC on loopback. Official verifier:
@@ -95,6 +97,18 @@ tampered proof and one-bit tampered public values with `ProofInvalid` (custom er
 | Foundry / Anvil | 1.10.0 | Foundry |
 | Rust host / guest | 1.100.0 / 1.96.0-dev | Rust project / SP1 toolchain |
 | FlashProve reference implementation and fixtures | upstream submodule `9e2bdd8` | Anthropic FlashProve |
+
+## Licensing and attribution
+
+No third-party binaries or source packages are redistributed by this page. The run used SP1
+(SDK/CLI 6.10.0 and the v6.1.0 circuit), the `sp1-contracts` verifier at commit `2ac5ecbb…`,
+Foundry/Anvil 1.10.0, Rust 1.100.0 / SP1 guest rustc 1.96.0-dev, and the Anthropic FlashProve
+reference implementation and fixtures. The repository's `LICENSE`, `NOTICE`, `THIRD_PARTY.md` and
+the upstream components govern their respective material; this page does not relicense any of it.
+Proof data (`proof.bin`, `proof.bytes`, public values, `bundle.bin`/`bundle.hex`, `pv.bin`) and
+non-sensitive local receipts are generated run data. The guest ELF and any official verifier
+bytecode are object-code distributions that require the applicable license texts, notices and
+attribution. The full raw logs and private archive remain private pending publication review.
 
 ## Availability and verification boundary
 
